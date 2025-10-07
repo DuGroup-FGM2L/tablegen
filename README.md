@@ -5,6 +5,7 @@ LAMMPS potential table generator for [LAMMPS](https://lammps.sandia.gov), develo
 **Tablegen** is a command-line utility for generating two-body and three-body potential tables for use with LAMMPS simulations. It supports several interaction models commonly used in materials science and glass chemistry, including:
 
 - Teter potential (parametrized by Du and coworkers)
+- PMMCS potential (Pedone et al.)
 - SHIK potential (Buckingham + Wolf summation)
 - Classical Buckingham potential
 - Extended Buckingham potential with softening
@@ -38,7 +39,7 @@ A convenient tool for installing command-line applications in isolated environme
 pipx install lammps-tablegen
 ```
 
-### Install directly from GitHub (bleeding‑edge)
+### Install directly from GitHub (bleeding-edge)
 
 If you need the most recent commit:
 
@@ -57,11 +58,11 @@ cd tablegen
 # Standard install (no dev extras)
 pip install .
 
-# OR editable install (auto‑reload while editing)
+# OR editable install (auto-reload while editing)
 pip install -e .
 ```
 
-> **Tip :** add the `[dev]` extra to pull in testing, type‑checking, and release tools:
+> **Tip :** add the `[dev]` extra to pull in testing, type-checking, and release tools:
 >
 > ```bash
 > pip install .[dev]
@@ -69,7 +70,7 @@ pip install -e .
 >
 > This installs `pytest`, `ruff`, `mypy`, `twine`, and other developer utilities declared in **pyproject.toml**.
 
-*Requires Python ≥ 3.9 and a working C/Fortran toolchain if installing `numpy` from source.*
+*Requires Python ≥ 3.9 and a working C/Fortran toolchain if installing `numpy` from source.*
 
 ## 🥪 Usage
 
@@ -90,9 +91,35 @@ V^{\prime}= \frac{B_{ij}}{r^{n_{ij}}} + D_{ij}r_{ij}^2
 \end{gather*}
 $$
 
-*Note: Second potential energy curve is added at the Buckingham inflection point as a shor-range correction. This potential defines cation to oxygen (and O-O) interactions.
-The rest should be added manually as coulombic interactions with Ewald summation and percision of 1e-6.
+*Note: Second potential energy curve is added at the Buckingham inflection point as a short-range correction. This potential defines cation to oxygen (and O–O) interactions.
+The rest should be added manually as Coulombic interactions with Ewald summation and precision of 1e-6.
 Charges of each atomic species will be printed out.*
+
+- `pmmcs`: Generate two-body tables using the PMMCS potential
+
+$$
+\begin{gather*}
+V^{PMMCS}(r_{ij}) = D_{ij} \left[ \left(1 - \exp\left(-a_{ij}(r_{ij} - r_{0ij})\right)\right)^2 - 1 \right] + \frac{C_{ij}}{r_{ij}^{12}}
+\end{gather*}
+$$
+
+*Note: The PMMCS potential (Pedone et al., J. Phys. Chem. B 110, 11780–11795, 2006) uses a Morse-type exponential form combined with a short-range repulsive term.
+It defines cation–oxygen and oxygen–oxygen interactions, while long-range electrostatics should be handled with Ewald or PPPM summation (precision 1e-6).
+Atomic charges of each species will be printed automatically.*
+
+### Example usage
+
+Minimal PMMCS potential generation for SiO₂:
+
+```bash
+tablegen pmmcs Si O
+```
+
+Standard options invoked:
+
+```bash
+tablegen pmmcs Si O --cutoff 8 --data_points 10000 --table_name PMMCS.table --plot -10 10
+```
 
 - `shik`: Generate two-body tables using the SHIK potential
 
@@ -104,7 +131,7 @@ V^W \left( r_{\alpha\beta} \right) = q_{\alpha} q_{\beta} \left( \frac{1}{r_{\al
 \end{gather*}
 $$
 
-*Note: Currently the pairs with published coefficients will have the wolf part added while no potential entry will be generated for a pair without coefficients (i.e. Na-Al)*
+*Note: Currently the pairs with published coefficients will have the Wolf part added while no potential entry will be generated for a pair without coefficients (i.e. Na–Al).*
 
 - `buck`: Generate tables using the standard Buckingham potential
 
@@ -140,9 +167,9 @@ $$
 
 ### Example usage:
 
-*PLEASE MAKE SURE TO READ THE HELP INFORMATION THOROUGHLY BEFORE USING EACH STYLE* 
+*PLEASE MAKE SURE TO READ THE HELP INFORMATION THOROUGHLY BEFORE USING EACH STYLE*
 
-Minimal Teter potential generation for SiO2:
+Minimal Teter potential generation for SiO₂:
 
 ```bash
 tablegen teter Si Na
@@ -154,7 +181,7 @@ Standard options invoked:
 tablegen teter Si Na --cutoff 8 --data_points 10000 --table_name TETER.table --plot -10 10
 ```
 
-Minimal SHIK potential generation for SiO2:
+Minimal SHIK potential generation for SiO₂:
 
 ```bash
 tablegen shik initial.structure Si O
@@ -211,7 +238,6 @@ tablegen sw Si-O-Si -t silica -d 30 -c 5
 
 All styles support minimal LAMMPS input file generation with the -f option:
 
-
 ```bash
 tablegen shik -f
 ```
@@ -224,7 +250,7 @@ tablegen shik -f input.lammps
 
 Some key details required by LAMMPS are written into the input file with their values as well as placeholders (???). For styles TETER and SHIK a suggested glass melt-quench procedure is also appended to the input file.
 
-## ⚛️  Suppported elements
+## ⚛️    Supported elements
 
 For some styles (TETER and SHIK) potential generation depends on built-in parameters of their forms. To see what elements are supported and what pairwise interactions are defined use the -s option:
 
@@ -233,7 +259,6 @@ tablegen teter -s
 ```
 
 This will show the support message and exit without generating any files.
-
 
 ## 📚 Documentation
 
@@ -258,7 +283,7 @@ Each handler:
 - Parses user-provided arguments
 - Validates species/pair/triplet input
 - Prompts for coefficients if not hardcoded into constants
-- Provides `getter methods for cli to perform general operations
+- Provides getter methods for CLI to perform general operations
 
 ## 📈 Plotting
 
@@ -284,13 +309,13 @@ GNU General Public License v3.0 (GPLv3). See [`LICENSE`](LICENSE) for details.
 
 ## 👤 Author
 
-Vasilii Maksimov  
-University of North Texas  
-✉️ VasiliiMaksimov@my.unt.edu
+Vasilii Maksimov
+University of North Texas
+✉️   VasiliiMaksimov@my.unt.edu
 
 ## 🌐 Links
 
 - 🔬 [LAMMPS Official Site](https://lammps.sandia.gov)
-- 📆 [PyPI Page](https://pypi.org/project/lammps-tablegen)
+- 🗖️  [PyPI Page](https://pypi.org/project/lammps-tablegen)
 - 🐙 [GitHub Repository](https://github.com/superde1fin/tablegen)
 

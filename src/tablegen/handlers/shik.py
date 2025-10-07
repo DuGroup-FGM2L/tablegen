@@ -88,7 +88,7 @@ class SHIK(BASE2B):
 
                     self.CHARGES[spec] = charge
 
-                    if spec not in constants.ATOMIC_MASSES:
+                    if self.NEED_FILE and spec not in constants.ATOMIC_MASSES:
                         print(f"\nMass for species {spec} is not defined.")
                         print(f"Make sure this is not a typo.")
                         mass = input(f"Provide mass for {spec}: ")

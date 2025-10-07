@@ -2,7 +2,7 @@ import argparse
 import numpy as np
 import matplotlib.pyplot as plt
 import sys
-from .handlers import SHIK, BUCK, BUCK_EXT, TETER
+from .handlers import SHIK, BUCK, BUCK_EXT, TETER, PMMCS
 from .handlers import TRUNC3B, SW_3B
 from . import constants
 from . import utils
@@ -25,6 +25,19 @@ def parse_args():
     teter.add_argument("-f", "--file",  nargs = "?", const = "in.TETER", help = "A switch for generating a LAMMPS formatted input file incorporating all of the information that could be implied from the potential selected. Desired file name can be provided as a positional argument. Default: in.TETER")
 
     teter.set_defaults(handler_class = TETER)
+
+    pmmcs = subparsers.add_parser("pmmcs", help = "Argument parser for generating tables based on PMMCS potentials.", description = "Non-Coulomic part of PMMCS potential.\n\n", formatter_class = utils.NoMetavarHelpFormatter)
+
+    pmmcs.add_argument("species", nargs = "+", type = str, default = [], help = "Atoms for potential energy and force curve generation. Example: Si O Na.")
+
+    pmmcs.add_argument("-c", "--cutoff", type = float, default = constants.PMMCS_CUTOFF, help = f"Table cutoff beyond which no potentials or forces will be generated. Default: {constants.PMMCS_CUTOFF} Å")
+    pmmcs.add_argument("-d", "--data_points", type = int, default = constants.DATAPOINTS, help = f"Number of points used in the table definition of the potential function. Default: {constants.DATAPOINTS}")
+    pmmcs.add_argument("-t", "--table_name", type = str, default = "PMMCS.table", help = f"Name of the created table file. Default: PMMCS.table")
+    pmmcs.add_argument("-p", "--plot", nargs=2, type = float, default = None, help = f"Plotting switch. When included the potential functions will be plotted in matplotlib with lower and upper bound specified. Example: -p -10 10.")
+    pmmcs.add_argument("-s", "--support", action = utils.SupportAction, default = False, help = "Switch to show all currently supported elements of the potential. When specified all other arguments will be ignored. Dafault: False")
+    pmmcs.add_argument("-f", "--file",  nargs = "?", const = "in.PMMCS", help = "A switch for generating a LAMMPS formatted input file incorporating all of the information that could be implied from the potential selected. Desired file name can be provided as a positional argument. Default: in.PMMCS")
+
+    pmmcs.set_defaults(handler_class = PMMCS)
 
     shik = subparsers.add_parser("shik", help = "Argument parser for generating tables based on SHIK potentials.", description = "Ref:\n\tYueh-Ting Shih, Siddharth Sundararaman, Simona Ispas, and Liping Huang. \"New interaction potentials for alkaline earth silicate and borate glasses.\" Journal of non-crystalline solids 565 (2021): 120853.", formatter_class = utils.NoMetavarHelpFormatter)
 
