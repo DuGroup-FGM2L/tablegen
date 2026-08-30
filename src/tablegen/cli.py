@@ -20,6 +20,7 @@ def parse_args():
     teter.add_argument("-c", "--cutoff", type = float, default = constants.TETER_CUTOFF, help = f"Table cutoff beyond which no potentials or forces will be generated. Default: {constants.TETER_CUTOFF} Å")
     teter.add_argument("-d", "--data_points", type = int, default = constants.DATAPOINTS, help = f"Number of points used in the table definition of the potential function. Default: {constants.DATAPOINTS}")
     teter.add_argument("-t", "--table_name", type = str, default = "TETER.table", help = f"Name of the created table file. Default: TETER.table")
+    teter.add_argument("-sp", "--spline_precision", type = float, default = constants.TETER_SPLINE, help = f"Precision for determination of spline coefficients B, D, and n. Default: {constants.TETER_SPLINE}")
     teter.add_argument("-p", "--plot", nargs=2, type = float, default = None, help = f"Plotting switch. When included the potential functions will be plotted in matplotlib with lower and upper bound specified. Example: -p -10 10.")
     teter.add_argument("-s", "--support", action = utils.SupportAction, default = False, help = "Switch to show all currently supported elements of the potential. When specified all other arguments will be ignored. Dafault: False")
     teter.add_argument("-f", "--file",  nargs = "?", const = "in.TETER", help = "A switch for generating a LAMMPS formatted input file incorporating all of the information that could be implied from the potential selected. Desired file name can be provided as a positional argument. Default: in.TETER")
@@ -148,7 +149,7 @@ def three_body(handler, symcase = False):
 
     table_name = handler.get_table_name()
     table3b = handler.get_3b_tablename()
-    
+
     tb_file = open(table3b, "w")
     tab_file = open(table_name, "w")
 
@@ -173,7 +174,7 @@ def three_body(handler, symcase = False):
             tb_file.write("-".join(triplet) + "\n")
         else:
             tb_file.write(f"{triplet[2]}-{triplet[1]}-{triplet[0]}\n")
-            
+
         tb_file.write("linear\n")
         tb_file.write(f"{datapoints}\n\n")
 
@@ -259,7 +260,7 @@ def three_body(handler, symcase = False):
         tb_file.write("linear\n")
         tb_file.write("2\n\n")
 
-        
+
 
     tb_file.close()
     tab_file.close()

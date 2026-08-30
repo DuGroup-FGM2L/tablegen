@@ -1,6 +1,7 @@
 import re, sys
 import numpy as np
 import mpmath as mp
+import scipy as sp
 
 from tablegen import constants
 from tablegen import utils
@@ -17,6 +18,7 @@ class TETER(BASE2B):
         self.SPECIES = args.species
         self.CUTOFF = mp.mpf(args.cutoff)
         self.DATAPOINTS = args.data_points
+        self.SPLINE_PREC = args.spline_precision
 
         self.NEED_FILE = not args.file is None
         if self.NEED_FILE:
@@ -42,7 +44,7 @@ class TETER(BASE2B):
 
             if attempt in constants.TETER_COEFFS:
                 pair_name = attempt
-                inv_pair_name= inv_attempt
+                inv_pair_name = inv_attempt
             elif inv_attempt in constants.TETER_COEFFS:
                 pair_name = inv_attempt
                 inv_pair_name = attempt
@@ -69,7 +71,7 @@ class TETER(BASE2B):
                         if attempt in constants.TETER_COEFFS:
                             reuse_coeffs = attempt
                         else:
-                            print(f"Species {reuse_coeffs} coefficients are not defined either.")
+                            print(f"ERROR: Species {reuse_coeffs} coefficients are not defined either.")
                             sys.exit(1)
 
                     self.UNSUPPORTED_ELEMENS.append(spec)
@@ -82,9 +84,14 @@ class TETER(BASE2B):
                 else:
                     reuse_coeffs = ""
 
-                    
-                
+
+
                 if self.NEED_FILE:
+                    if not reuse_coeffs:
+                        self.UNSUPPORTED_ELEMENS.append(spec)
+                        pair_name = f"{spec}-O"
+                        inv_pair_name = f"O-{spec}"
+
                     reuse_charge = input(f"Do you want to use other species charge for it (y/n)?")
                     reuse_charge = reuse_charge.strip().lower()
                     if reuse_charge in ("", "y", "yes"):
@@ -95,10 +102,6 @@ class TETER(BASE2B):
                     else:
                         reuse_charge = ""
 
-                    if not reuse_coeffs:
-                        self.UNSUPPORTED_ELEMENS.append(spec)
-                        pair_name = f"{spec}-O"
-                        inv_pair_name = f"O-{spec}"
 
                     if spec not in self.CHARGES and not reuse_charge:
                         print(f"Charge for species {spec} is not defined by this potential.")
@@ -115,7 +118,7 @@ class TETER(BASE2B):
                             charge = 0
                         self.CHARGES[spec] = charge
 
-                    
+
                 elif not reuse_coeffs:
                     print("\nWARNING: Unsupported atom will be ignored.\n")
 
@@ -126,9 +129,9 @@ class TETER(BASE2B):
             else:
                 if spec_supported:
                     filtered_species.append(spec)
-                    self.COEFFS[pair_name] = constants.TETER_COEFFS[pair_name]
+                    self.COEFFS[pair_name] = self.calc_spline(*constants.TETER_COEFFS[pair_name])
                 elif reuse_coeffs:
-                    self.COEFFS[pair_name] = constants.TETER_COEFFS[reuse_coeffs]
+                    self.COEFFS[pair_name] = self.calc_spline(*constants.TETER_COEFFS[reuse_coeffs])
 
                 if reuse_charge:
                     self.CHARGES[spec] = self.CHARGES[reuse_charge]
@@ -163,12 +166,44 @@ class TETER(BASE2B):
         print()
 
 
+    def calc_spline(self, A, rho, C):
+        def B_of_n(n, r, U, F):
+            return r**n * (2*U + F*r) / (n + 2)
+        def D_of_n(n, r, U, F):
+            return (n*U - F*r) / (r**2 * (n + 2))
+        def g(n, r, U, F, M):
+            B = B_of_n(n, r, U, F)
+            D = D_of_n(n, r, U, F)
+            return -n*(n+1)*B / r**(n+2) - 2*D - M
+
+        A = float(A)
+        rho = float(rho)
+        C = float(C)
+        cutoff = float(self.CUTOFF)
+        prec = float(self.SPLINE_PREC)
+        r = np.arange(0.0001, cutoff, prec, dtype = np.float64)
+        if C:
+            Ub = A*np.exp(-r/rho) - C*np.power(r, -6)
+            Fb = (A/rho)*np.exp(-r/rho) - 6*C*np.power(r, -7)
+            F1d = -A*np.power(rho, -2)*np.exp(-r/rho) + 6*7*C*np.power(r, -8)
+            F2d = A*np.power(rho, -3)*np.exp(-r/rho) - 6*7*8*C*np.power(r, -9)
+            ind_rc = np.where(np.sign(F2d[:-1]) * np.sign(F2d[1:]) < 0)[0][0]
+            r_0 = r[ind_rc]
+            sol_n = sp.optimize.root_scalar(g, args=(r_0, Ub[ind_rc], Fb[ind_rc], F1d[ind_rc]), bracket=[2, 12])
+
+            n = sol_n.root
+            B = B_of_n(n, r_0, Ub[ind_rc], Fb[ind_rc])
+            D = D_of_n(n, r_0, Ub[ind_rc], Fb[ind_rc])
+        else:
+            return [A, rho, C, 0, 0, 0, 0]
+
+        return [A, rho, C, B, D, n, r_0]
 
     def get_pairs(self):
         return self.COEFFS.keys()
 
 
-    def get_force(self, A, B, C, D, rho, n, r_0, r):
+    def get_force(self, A, rho, C, B, D, n, r_0, r):
         A =   mp.mpf(A)
         B =   mp.mpf(B)
         C =   mp.mpf(C)
@@ -184,7 +219,7 @@ class TETER(BASE2B):
             return (A / rho) * mp.exp(-r / rho) - 6 * C * mp.power(r, -7)
 
 
-    def get_pot(self, A, B, C, D, rho, n, r_0, r):
+    def get_pot(self, A, rho, C, B, D, n, r_0, r):
         A =   mp.mpf(A)
         B =   mp.mpf(B)
         C =   mp.mpf(C)

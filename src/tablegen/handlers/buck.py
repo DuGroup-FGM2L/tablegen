@@ -9,7 +9,7 @@ from .base_handler import BASE2B
 
 
 class BUCK(BASE2B):
-    
+
     def __init__(self, args):
         super().__init__()
 
