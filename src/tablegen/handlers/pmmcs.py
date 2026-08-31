@@ -82,8 +82,8 @@ class PMMCS(BASE2B):
                 else:
                     reuse_coeffs = ""
 
-                    
-                
+
+
                 if self.NEED_FILE:
                     reuse_charge = input(f"Do you want to use other species charge for it (y/n)?")
                     reuse_charge = reuse_charge.strip().lower()
@@ -174,7 +174,7 @@ class PMMCS(BASE2B):
         r0 = mp.mpf(r0)
         C  = mp.mpf(C)
 
-        return 2 * a * D * (1 - mp.exp(-a * (r - r0))) * mp.exp(-a * (r - r0)) - 12 * C * mp.power(r, -13)
+        return -2 * a * D * (1 - mp.exp(-a * (r - r0))) * mp.exp(-a * (r - r0)) + 12 * C * mp.power(r, -13)
 
     def get_pot(self, D, a, r0, C, r, *args):
         D  = mp.mpf(D)
